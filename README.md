@@ -97,6 +97,10 @@ func main() {
 ```
 **Expected output:** (The respective error texts)
 
+## One wait towards the server
+
+`backoff.WaitBeforeCallingServerAgain(failures)` is the single retry wait the framework uses when a browser calls its own server again (`1 s` doubling up to `30 s`, spread at random between half and all of it via `SpreadDelayAfter`). Equal jitter prevents every tab that lost the server at the same moment from reconnecting at the same moment (see AWS Architecture Blog, *Exponential Backoff and Jitter*).
+
 ## Documentation Map
 
 | Order | Document | What question it answers & when to read it |

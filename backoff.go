@@ -28,6 +28,9 @@ const (
 
 	// ErrPolicyNotCreated: DelayAfter was called on a Policy that did not come from New.
 	ErrPolicyNotCreated backoffError = "backoff: this policy was not created with backoff.New, so it has no delays and nothing was waited. Create it with backoff.New(first, longest) and call DelayAfter on the result."
+
+	// ErrRandomOutsideRange: SpreadDelayAfter received a random number outside [0, 1).
+	ErrRandomOutsideRange backoffError = "backoff: the random number is outside 0 (included) to 1 (excluded), so no delay was computed and nothing was waited. Pass a number in that range to SpreadDelayAfter."
 )
 
 // Policy holds the first and the longest delay. Only New creates a valid one;
@@ -69,4 +72,20 @@ func (p Policy) DelayAfter(failures int64) (time.Duration, error) {
 		delay *= 2
 	}
 	return delay, nil
+}
+
+// SpreadDelayAfter is DelayAfter spread between half of it and all of it by random, a number in [0, 1), so
+// clients that failed at the same moment do not retry at the same moment ("equal jitter").
+//
+// Example: wait, err := policy.SpreadDelayAfter(3, 0.5) // DelayAfter(3) is 4 s → 3 s
+func (p Policy) SpreadDelayAfter(failures int64, random float64) (time.Duration, error) {
+	if random < 0 || random >= 1 {
+		return 0, ErrRandomOutsideRange
+	}
+	delay, err := p.DelayAfter(failures)
+	if err != nil {
+		return 0, err
+	}
+	half := delay / 2
+	return half + time.Duration(float64(delay-half)*random), nil
 }

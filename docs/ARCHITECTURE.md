@@ -24,6 +24,7 @@ The full visual flowchart of this procedure is found in [DELAY_FLOW.md](diagrams
 
 ## 4. Security Boundaries & Contracts
 * A zero `Policy` is strictly rejected and yields an error instead of operating with unsafe defaults.
-* There is no jitter because a reliable random source is unavailable in the WASM target; avoiding jitter also keeps the code fully deterministic.
+* `Policy.DelayAfter` is deterministic; `Policy.SpreadDelayAfter` applies equal jitter given a caller-supplied random number in `[0, 1)`.
+* **One wait towards the server:** `WaitBeforeCallingServerAgain(failures)` (`server.go`) uses `1 s` doubling up to `30 s` with `SpreadDelayAfter` and `webtyp.com/crypto/rand` so tabs that disconnected together spread their reconnects (AWS *Exponential Backoff and Jitter*).
 * There is no `Sleep` since the callers may operate concurrently and handles event looping differently across consumers.
-* Only `webtyp.com/time` is used, and the standard library is never imported to comply with TinyGo limits.
+* Only `webtyp.com/time` and `webtyp.com/crypto/rand` are used, and the standard library is never imported to comply with TinyGo limits.

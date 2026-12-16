@@ -10,3 +10,6 @@
 | [TestNew_RejectsNonPositiveFirst](../tests/backoff_test.go) | `New(0, 60s)` and `New(-1, 60s)` → `err == backoff.ErrFirstDelayNotPositive` and a zero `Policy` |
 | [TestNew_RejectsLongestBelowFirst](../tests/backoff_test.go) | `New(2s, 1s)` → `err == backoff.ErrLongestBelowFirst` |
 | [TestPolicy_ZeroValueIsRejected](../tests/backoff_test.go) | `backoff.Policy{}` → `DelayAfter(1)` → `0` and `err == backoff.ErrPolicyNotCreated` |
+| [TestSpreadDelayAfter_StaysBetweenHalfAndAll](../tests/backoff_test.go) | `SpreadDelayAfter(3, 0/0.5/0.999)` → `2s`, `3s`, `[3s, 4s)` |
+| [TestSpreadDelayAfter_RejectsRandomOutsideRange](../tests/backoff_test.go) | `SpreadDelayAfter(1, -0.1/1/2)` → `err == backoff.ErrRandomOutsideRange` |
+| [TestWaitBeforeCallingServerAgain_StaysInRange](../tests/backoff_test.go) | `WaitBeforeCallingServerAgain(1..8)` × 50 stays in `[min(2^(f-1),30)/2 s, min(2^(f-1),30) s)` with jitter |

@@ -115,3 +115,55 @@ func TestPolicy_ZeroValueIsRejected(t *testing.T) {
 		t.Fatalf("expected 0 delay, got %v", got)
 	}
 }
+
+func TestSpreadDelayAfter_StaysBetweenHalfAndAll(t *testing.T) {
+	p := newPolicy(t, second, 60*second)
+	if got, _ := p.SpreadDelayAfter(3, 0); got != 2*second {
+		t.Fatalf("random 0 = %d, want 2 s", got)
+	}
+	if got, _ := p.SpreadDelayAfter(3, 0.5); got != 3*second {
+		t.Fatalf("random 0.5 = %d, want 3 s", got)
+	}
+	if got, _ := p.SpreadDelayAfter(3, 0.999); got >= 4*second || got < 3*second {
+		t.Fatalf("random 0.999 = %d, want in [3 s, 4 s)", got)
+	}
+}
+
+func TestSpreadDelayAfter_RejectsRandomOutsideRange(t *testing.T) {
+	p := newPolicy(t, second, 60*second)
+	for _, r := range []float64{-0.1, 1, 2} {
+		if _, err := p.SpreadDelayAfter(1, r); err != backoff.ErrRandomOutsideRange {
+			t.Fatalf("random %v: err = %v, want ErrRandomOutsideRange", r, err)
+		}
+	}
+}
+
+func TestWaitBeforeCallingServerAgain_StaysInRange(t *testing.T) {
+	for f := int64(1); f <= 8; f++ {
+		base := second
+		for step := int64(1); step < f; step++ {
+			base *= 2
+			if base > 30*second {
+				base = 30 * second
+				break
+			}
+		}
+		minWait := base / 2
+		var first time.Duration
+		allSame := true
+		for i := 0; i < 50; i++ {
+			got := backoff.WaitBeforeCallingServerAgain(f)
+			if got < minWait || got >= base {
+				t.Fatalf("failures %d: got %d, want in [%d, %d)", f, got, minWait, base)
+			}
+			if i == 0 {
+				first = got
+			} else if got != first {
+				allSame = false
+			}
+		}
+		if f == 1 && allSame {
+			t.Fatalf("failures 1: all 50 waits were identical (%d), expected jitter", first)
+		}
+	}
+}
